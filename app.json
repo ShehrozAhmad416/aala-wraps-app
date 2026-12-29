@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "aala-wraps-app",
+    "name": "AALA Wraps",
     "slug": "aala-wraps-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,14 +11,33 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1E1B2E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "pk.aalawraps.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "AALA Wraps needs your photos so you can attach a picture of your device or design."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "scheme": "aalawraps"
   }
 }

@@ -1,0 +1,174 @@
+import { useState } from 'react';
+import { Alert, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { orderApi } from '../api/services';
+import { useAuth } from '../context/AuthContext';
+import useAsync from '../utils/useAsync';
+import StatusSteps from '../components/StatusSteps';
+import { Button, Card, Empty, Field, Loading, Row, StatusBadge } from '../components/ui';
+import { colors, radius, SHOP } from '../theme';
+import { dateTime, rs, shortId } from '../utils/format';
+
+// The shop's next step for each status (staff/owner).
+const NEXT_STEP = { Confirmed: 'In Progress', 'In Progress': 'Ready', Ready: 'Completed' };
+const NEXT_LABEL = { 'In Progress': 'Start work', Ready: 'Mark as ready', Completed: 'Handed over & paid' };
+
+function confirm(title, message, onYes) {
+  if (Platform.OS === 'web') {
+    // eslint-disable-next-line no-alert
+    if (window.confirm(`${title}\n\n${message}`)) onYes();
+    return;
+  }
+  Alert.alert(title, message, [{ text: 'No', style: 'cancel' }, { text: 'Yes', style: 'destructive', onPress: onYes }]);
+}
+
+export default function OrderDetailScreen({ route }) {
+  const { id, justSent } = route.params;
+  const { isShop } = useAuth();
+  const { data: order, setData, error, loading, refreshing, refresh } = useAsync(() => orderApi.get(id), [id], { reloadOnFocus: true });
+  const [busy, setBusy] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [quote, setQuote] = useState({ price: '', deliveryFee: '', readyInDays: '', note: '' });
+
+  const act = async (key, fn) => {
+    setBusy(key);
+    setActionError(null);
+    try {
+      const updated = await fn();
+      setData((o) => ({ ...o, ...updated, user: o.user }));
+    } catch (e) {
+      setActionError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (loading) return <Loading />;
+  if (!order) {
+    return (
+      <View style={styles.page}>
+        <Empty icon="cloud-offline-outline" title="Can't show this order" message={error}>
+          <Button title="Try again" onPress={refresh} />
+        </Empty>
+      </View>
+    );
+  }
+
+  const q = order.quote || {};
+  const sendQuote = () => {
+    const price = Number(quote.price);
+    if (!price || price <= 0) return setActionError('Enter a price more than 0');
+    return act('quote', () =>
+      orderApi.quote(order._id, {
+        price,
+        deliveryFee: order.fulfilment === 'Delivery' ? Number(quote.deliveryFee || 0) : 0,
+        readyInDays: quote.readyInDays === '' ? undefined : Number(quote.readyInDays),
+        note: quote.note,
+      }),
+    );
+  };
+
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+      {justSent && order.status === 'Requested' ? (
+        <View style={styles.banner}><Text style={styles.bannerText}>Request sent! The shop will reply with a price here.</Text></View>
+      ) : null}
+
+      <Card>
+        <View style={styles.rowTop}>
+          <Text style={styles.id}>{shortId(order._id)}</Text>
+          <StatusBadge status={order.status} />
+        </View>
+        <Text style={styles.title}>{order.quantity} × {order.serviceName}</Text>
+        <StatusSteps status={order.status} />
+        {order.status === 'Cancelled' ? <Text style={styles.cancel}>Cancelled: {order.cancelReason}</Text> : null}
+      </Card>
+
+      <Card>
+        <Text style={styles.h}>Details</Text>
+        {order.designName ? <Row label="Design" value={order.designName} /> : null}
+        {order.finish ? <Row label="Finish" value={order.finish} /> : null}
+        {order.deviceModel ? <Row label="Device" value={order.deviceModel} /> : null}
+        <Row label="Quantity" value={String(order.quantity)} />
+        <Row label="Pickup / delivery" value={order.fulfilment === 'Delivery' ? `Delivery to ${order.city}` : 'Pickup from shop'} />
+        {order.fulfilment === 'Delivery' ? <Row label="Address" value={order.address} /> : null}
+        <Row label="Contact" value={order.contactPhone} />
+        <Row label="Requested" value={dateTime(order.createdAt)} />
+        {isShop && order.user ? <Row label="Customer" value={`${order.user.name} (${order.user.email})`} /> : null}
+        {order.notes ? <Text style={styles.notes}>“{order.notes}”</Text> : null}
+        {order.referenceImage ? <Image source={{ uri: order.referenceImage }} style={styles.photo} resizeMode="cover" accessibilityLabel="Customer's photo" /> : null}
+      </Card>
+
+      {q.price ? (
+        <Card>
+          <Text style={styles.h}>Quote</Text>
+          <Row label="Work" value={rs(q.price)} />
+          {order.fulfilment === 'Delivery' ? <Row label="Delivery" value={rs(q.deliveryFee)} /> : null}
+          <Row label="Total" value={rs(order.total)} bold color={colors.primary} />
+          {q.readyInDays !== null && q.readyInDays !== undefined ? <Row label="Ready in" value={`${q.readyInDays} day(s)`} /> : null}
+          {q.note ? <Text style={styles.notes}>Shop: “{q.note}”</Text> : null}
+          <Row label="Payment" value={order.paymentStatus === 'Paid' ? 'Paid' : order.fulfilment === 'Delivery' ? 'Cash on delivery' : 'Cash at pickup'} />
+        </Card>
+      ) : null}
+
+      {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
+
+      {/* ---------- Customer actions ---------- */}
+      {!isShop && order.status === 'Quoted' ? (
+        <Card>
+          <Text style={styles.h}>Do you accept this price?</Text>
+          <Button title={`Accept ${rs(order.total)}`} variant="success" loading={busy === 'accept'} onPress={() => act('accept', () => orderApi.respond(order._id, true))} />
+          <Button title="Decline" variant="danger" loading={busy === 'decline'} onPress={() => confirm('Decline quote?', 'The request will be cancelled.', () => act('decline', () => orderApi.respond(order._id, false, 'Customer declined the quote')))} />
+        </Card>
+      ) : null}
+      {!isShop && order.status === 'Requested' ? (
+        <Button title="Cancel request" variant="danger" loading={busy === 'cancel'} onPress={() => confirm('Cancel this request?', 'You can send a new one any time.', () => act('cancel', () => orderApi.cancel(order._id)))} />
+      ) : null}
+      {!isShop && ['Confirmed', 'In Progress', 'Ready'].includes(order.status) ? (
+        <Button title={`Call the shop (${SHOP.phoneDisplay})`} icon="call" variant="secondary" onPress={() => Linking.openURL(`tel:${SHOP.phone}`)} />
+      ) : null}
+
+      {/* ---------- Shop actions ---------- */}
+      {isShop && ['Requested', 'Quoted'].includes(order.status) ? (
+        <Card style={{ gap: 12 }}>
+          <Text style={styles.h}>{order.status === 'Quoted' ? 'Change the quote' : 'Send a quote'}</Text>
+          <Field label="Price for the work (Rs)" keyboardType="number-pad" value={quote.price} onChangeText={(v) => setQuote((s) => ({ ...s, price: v.replace(/[^\d]/g, '') }))} />
+          {order.fulfilment === 'Delivery' ? (
+            <Field label="Delivery fee (Rs)" keyboardType="number-pad" value={quote.deliveryFee} onChangeText={(v) => setQuote((s) => ({ ...s, deliveryFee: v.replace(/[^\d]/g, '') }))} />
+          ) : null}
+          <Field label="Ready in (days)" keyboardType="number-pad" value={quote.readyInDays} onChangeText={(v) => setQuote((s) => ({ ...s, readyInDays: v.replace(/[^\d]/g, '') }))} />
+          <Field label="Note to customer" value={quote.note} onChangeText={(v) => setQuote((s) => ({ ...s, note: v }))} maxLength={300} />
+          <Button title="Send quote" icon="pricetag" loading={busy === 'quote'} onPress={sendQuote} />
+        </Card>
+      ) : null}
+      {isShop && NEXT_STEP[order.status] ? (
+        <Button title={NEXT_LABEL[NEXT_STEP[order.status]]} variant="success" loading={busy === 'next'} onPress={() => act('next', () => orderApi.setStatus(order._id, NEXT_STEP[order.status]))} />
+      ) : null}
+      {isShop && ['Requested', 'Quoted', 'Confirmed'].includes(order.status) ? (
+        <Button title="Cancel order" variant="danger" loading={busy === 'scancel'} onPress={() => confirm('Cancel this order?', 'The customer will see it as cancelled.', () => act('scancel', () => orderApi.setStatus(order._id, 'Cancelled')))} />
+      ) : null}
+      {isShop ? <Button title={`WhatsApp customer`} icon="logo-whatsapp" variant="secondary" onPress={() => Linking.openURL(`https://wa.me/92${order.contactPhone.replace(/[^\d]/g, '').slice(1)}`)} /> : null}
+
+      <Card>
+        <Text style={styles.h}>History</Text>
+        {order.statusHistory.map((h, i) => (
+          <Row key={`${h.status}-${i}`} label={dateTime(h.at)} value={h.status} />
+        ))}
+      </Card>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  banner: { backgroundColor: colors.successSoft, padding: 12, borderRadius: radius.md },
+  bannerText: { color: colors.success, fontWeight: '700' },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  id: { fontSize: 13, fontWeight: '800', color: colors.muted },
+  title: { fontSize: 20, fontWeight: '900', color: colors.text },
+  cancel: { color: colors.danger, fontWeight: '600' },
+  h: { fontSize: 16, fontWeight: '800', color: colors.text },
+  notes: { fontSize: 14, fontStyle: 'italic', color: colors.muted },
+  photo: { width: '100%', height: 200, borderRadius: radius.md },
+  error: { color: colors.danger, backgroundColor: colors.dangerSoft, padding: 10, borderRadius: 10, fontSize: 14 },
+});
