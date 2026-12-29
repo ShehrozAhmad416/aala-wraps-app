@@ -2,6 +2,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { Button, Card, Row } from '../components/ui';
+import Logo from '../components/Logo';
 import { colors, SHOP } from '../theme';
 
 export default function ProfileScreen({ navigation }) {
@@ -20,7 +21,10 @@ export default function ProfileScreen({ navigation }) {
 
       {!isShop ? (
         <Card>
-          <Text style={styles.h}>{SHOP.name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={styles.logoBox}><Logo size={40} /></View>
+            <Text style={styles.h}>{SHOP.name}</Text>
+          </View>
           <View style={styles.line}><Ionicons name="location-outline" size={18} color={colors.primary} /><Text style={styles.text}>{SHOP.address}</Text></View>
           <View style={styles.line}><Ionicons name="time-outline" size={18} color={colors.primary} /><Text style={styles.text}>{SHOP.hours}</Text></View>
           <View style={styles.line}><Ionicons name="car-outline" size={18} color={colors.primary} /><Text style={styles.text}>Delivery across Pakistan (cash on delivery)</Text></View>
@@ -42,6 +46,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, fontWeight: '900', color: colors.text },
   role: { fontSize: 14, color: colors.primary, fontWeight: '700' },
   h: { fontSize: 17, fontWeight: '900', color: colors.text },
+  logoBox: { width: 48, height: 48, borderRadius: 14, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   text: { flex: 1, fontSize: 14, color: colors.text },
 });

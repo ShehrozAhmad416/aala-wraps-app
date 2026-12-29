@@ -16,15 +16,255 @@ const services = [
   { name: 'Laptop Deep Cleaning', category: 'Repair & Cleaning', icon: 'sparkles-outline', needsDesign: false, description: 'Inside and outside cleaning, fan dust removal.' },
 ];
 
-const designs = [
-  ['Midnight Black', 'Laptop Skins', ['#111827'], 'solid', ['dark', 'classic']],
-  ['Carbon Grey', 'Laptop Skins', ['#374151', '#1F2937'], 'stripes', ['carbon', 'dark']],
-  ['Ocean Gradient', 'Laptop Skins', ['#0EA5E9', '#1E3A8A'], 'split', ['blue', 'gradient']],
-  ['Sunset', 'Laptop Skins', ['#F97316', '#DB2777'], 'split', ['orange', 'pink']],
-  ['Forest Camo', 'Laptop Skins', ['#365314', '#65A30D', '#1A2E05'], 'dots', ['green', 'camo']],
-  ['Rose Gold', 'Laptop Skins', ['#E8B4A0', '#B76E79'], 'split', ['pink', 'metal']],
-  ['Pakistan Green', 'Laptop Skins', ['#01411C', '#FFFFFF'], 'stripes', ['green', 'flag']],
-  ['Marble White', 'Laptop Skins', ['#F8FAFC', '#CBD5E1'], 'dots', ['white', 'marble']],
+// Real photos of AALA Wraps laptop skins (server/public/designs), shared by the shop.
+const photoDesigns = [
+  {
+    'name': 'Neon Headphones Girl',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/neon-headphones-girl.jpg',
+    'colors': [
+      '#342949',
+      '#616072'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'anime',
+      'neon'
+    ]
+  },
+  {
+    'name': 'Galaxy Burst',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/galaxy-burst.jpg',
+    'colors': [
+      '#1D1821',
+      '#312944'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'space',
+      'purple'
+    ]
+  },
+  {
+    'name': 'Midnight Supercar',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/midnight-supercar.jpg',
+    'colors': [
+      '#29272E',
+      '#4A4041'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'car',
+      'dark'
+    ]
+  },
+  {
+    'name': 'Lava Hex',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/lava-hex.jpg',
+    'colors': [
+      '#312B35',
+      '#5A6575'
+    ],
+    'pattern': 'split',
+    'tags': [
+      '3d',
+      'abstract'
+    ]
+  },
+  {
+    'name': 'Golden Kitten',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/golden-kitten.jpg',
+    'colors': [
+      '#2B242B',
+      '#6F5640'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'cat',
+      'cute'
+    ]
+  },
+  {
+    'name': 'Sunset Skies',
+    'featured': true,
+    'category': 'Laptop Skins',
+    'image': '/designs/sunset-skies.jpg',
+    'colors': [
+      '#346DC5',
+      '#153886'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'sky',
+      'scenery'
+    ]
+  },
+  {
+    'name': 'Moonlight Cat Girl',
+    'category': 'Laptop Skins',
+    'image': '/designs/moonlight-cat-girl.jpg',
+    'colors': [
+      '#676765',
+      '#303334'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'anime',
+      'cat'
+    ]
+  },
+  {
+    'name': 'Night Racer',
+    'category': 'Laptop Skins',
+    'image': '/designs/night-racer.jpg',
+    'colors': [
+      '#262930',
+      '#49494F'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'car',
+      'dark'
+    ]
+  },
+  {
+    'name': 'Lilac Butterflies',
+    'category': 'Laptop Skins',
+    'image': '/designs/lilac-butterflies.jpg',
+    'colors': [
+      '#AAB3CE',
+      '#8C8FAF'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'butterfly',
+      'pastel'
+    ]
+  },
+  {
+    'name': 'Rainbow Butterflies',
+    'category': 'Laptop Skins',
+    'image': '/designs/rainbow-butterflies.jpg',
+    'colors': [
+      '#3D4666',
+      '#678377'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'butterfly',
+      'colourful'
+    ]
+  },
+  {
+    'name': 'Green Valley',
+    'category': 'Laptop Skins',
+    'image': '/designs/green-valley.jpg',
+    'colors': [
+      '#42B2D1',
+      '#488276'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'scenery',
+      'nature'
+    ]
+  },
+  {
+    'name': 'Cherry Blossom Samurai',
+    'category': 'Laptop Skins',
+    'image': '/designs/cherry-blossom-samurai.jpg',
+    'colors': [
+      '#43474C',
+      '#8C9191'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'anime',
+      'samurai'
+    ]
+  },
+  {
+    'name': 'Rainy City Drive',
+    'category': 'Laptop Skins',
+    'image': '/designs/rainy-city-drive.jpg',
+    'colors': [
+      '#5B5E67',
+      '#88878E'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'car',
+      'city'
+    ]
+  },
+  {
+    'name': 'Golden Hour Classic',
+    'category': 'Laptop Skins',
+    'image': '/designs/golden-hour-classic.jpg',
+    'colors': [
+      '#262222',
+      '#695650'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'car',
+      'classic'
+    ]
+  },
+  {
+    'name': 'Fluffy Cat',
+    'category': 'Laptop Skins',
+    'image': '/designs/fluffy-cat.jpg',
+    'colors': [
+      '#64615E',
+      '#9C9D9B'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'cat',
+      'sketch'
+    ]
+  },
+  {
+    'name': 'Ink Samurai',
+    'category': 'Laptop Skins',
+    'image': '/designs/ink-samurai.jpg',
+    'colors': [
+      '#7D8082',
+      '#ABAEAD'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'samurai',
+      'sketch'
+    ]
+  },
+  {
+    'name': 'Travel Doodles',
+    'category': 'Laptop Skins',
+    'image': '/designs/travel-doodles.jpg',
+    'colors': [
+      '#4C4E4E',
+      '#9A9D9E'
+    ],
+    'pattern': 'split',
+    'tags': [
+      'doodle',
+      'travel'
+    ]
+  }
+];
+
+const swatchDesigns = [
   ['Neon Racer', 'Phone & Tablet Skins', ['#22D3EE', '#A21CAF'], 'stripes', ['neon']],
   ['Matte Navy', 'Phone & Tablet Skins', ['#1E3A5F'], 'solid', ['blue', 'matte']],
   ['Golden Sand', 'Phone & Tablet Skins', ['#D4A373', '#FAEDCD'], 'split', ['gold']],
@@ -34,6 +274,8 @@ const designs = [
   ['Matte Black Decal', 'Vehicle Decals', ['#0F172A'], 'solid', ['black']],
   ['Brand Blue', 'Corporate Branding', ['#2563EB', '#FFFFFF'], 'split', ['corporate']],
 ].map(([name, category, colors, pattern, tags]) => ({ name, category, colors, pattern, tags }));
+
+const designs = [...photoDesigns, ...swatchDesigns];
 
 const stock = [
   { name: 'Matte Black Vinyl', type: 'Vinyl', unit: 'metres', quantity: 18, reorderLevel: 5 },

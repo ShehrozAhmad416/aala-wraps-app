@@ -7,9 +7,10 @@
 //
 // You can also set EXPO_PUBLIC_API_URL in a .env file in the project root
 // instead of editing this line. "localhost" on a phone means the PHONE, not your laptop.
-export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://192.168.100.38:5000';
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://aala-wraps-api.onrender.com';
 
-const TIMEOUT_MS = 10000;
+// Free hosting sleeps when idle; the first request can take up to a minute to wake it.
+const TIMEOUT_MS = 60000;
 
 let authToken = null;
 let onUnauthorized = null;

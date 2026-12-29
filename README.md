@@ -39,6 +39,7 @@ The app puts every request in one place:
 | Token on the phone | Stored in **expo-secure-store** (Android Keystore / iOS Keychain), not plain AsyncStorage |
 | Authorization | Roles **customer / staff / owner** checked on every route (`allowRoles`); sign-up can only create customers; customers can only see their own orders (others get 404) |
 | Input | **NoSQL-injection filter** (removes `$` / `.` keys); every field validated on the server; prices and totals calculated **only on the server** |
+| HTTPS | Server runs on Render behind **HTTPS (TLS)**; `FORCE_HTTPS=1` refuses plain HTTP; **HSTS** header; the APK does not allow cleartext HTTP |
 | HTTP | **helmet** security headers, `x-powered-by` off, **CORS** limited to listed origins, JSON body limited to 20 KB (600 KB for orders with a photo) |
 | Uploads | Only JPEG/PNG data URLs up to 400 KB; the photo is loaded only on the order detail route |
 | Secrets | `MONGO_URI`, `JWT_SECRET` and the owner password live in `server/.env`, which is git-ignored; the server refuses to start with a short JWT secret |
@@ -58,7 +59,7 @@ The terminal prints the address for the phone, e.g. `http://192.168.100.38:5000`
 ### 2. App (Expo Go, SDK 58)
 ```
 npm install
-set EXPO_PUBLIC_API_URL=http://192.168.100.38:5000
+set EXPO_PUBLIC_API_URL=https://aala-wraps-api.onrender.com
 npx expo start
 ```
 Scan the QR code with Expo Go. Phone and laptop must be on the same Wi-Fi.
@@ -84,6 +85,16 @@ Scan the QR code with Expo Go. Phone and laptop must be on the same Wi-Fi.
 | GET, POST, PATCH | `/api/users/staff` | owner |
 | GET | `/api/reports/summary` | owner |
 
+## Deploy the server with HTTPS (Render, free)
+1. Push this repository to GitHub.
+2. render.com → **New → Web Service** → pick the repository.
+3. **Root Directory:** `server` · **Build Command:** `npm install` · **Start Command:** `npm start` · **Instance type:** Free
+4. **Environment:** `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `TRUST_PROXY=1`, `FORCE_HTTPS=1`
+5. MongoDB Atlas → **Network Access** → allow `0.0.0.0/0` (Render has no fixed IP; the database password protects it).
+6. Open `https://<your-service>.onrender.com/api/health` → `{"status":"ok"}`.
+
+The free plan sleeps after 15 minutes idle; the first request then takes up to a minute (the app waits 60 s).
+
 ## Build the APK
 ```
 npm install -g eas-cli
@@ -95,7 +106,7 @@ Set `EXPO_PUBLIC_API_URL` in `eas.json` (preview → env) to the server address 
 it is fixed into the APK at build time.
 
 ## Notes
-- Demo for academic use: not on the Play Store, placeholder design artwork (drawn from colours), no real photos of the shop.
+- Demo for academic use: not on the Play Store. Laptop-skin designs use real photos of AALA Wraps' work, shared by the shop (`server/public/designs`); other categories use drawn placeholder designs.
 - Prices are not stored in the app: every request gets a quote from the shop.
 
 ## Team roles

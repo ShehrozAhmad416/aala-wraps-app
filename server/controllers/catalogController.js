@@ -9,7 +9,7 @@ async function getCatalog(req, res) {
   try {
     const [services, designs] = await Promise.all([
       Service.find({ isActive: true }).sort({ category: 1, name: 1 }),
-      Design.find({ isActive: true }).sort({ category: 1, name: 1 }),
+      Design.find({ isActive: true }).sort({ featured: -1, category: 1, name: 1 }),
     ]);
     return res.status(200).json({ categories: CATEGORIES, services, designs });
   } catch (error) {

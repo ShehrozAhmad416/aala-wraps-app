@@ -4,8 +4,9 @@ import { orderApi } from '../api/services';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../utils/useAsync';
 import StatusSteps from '../components/StatusSteps';
-import { Button, Card, Empty, Field, Loading, Row, StatusBadge } from '../components/ui';
-import { colors, radius, SHOP } from '../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { Banner, Button, Card, Empty, Field, Loading, Row, StatusBadge } from '../components/ui';
+import { colors, radius, SHOP, type } from '../theme';
 import { dateTime, rs, shortId } from '../utils/format';
 
 // The shop's next step for each status (staff/owner).
@@ -70,7 +71,7 @@ export default function OrderDetailScreen({ route }) {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       {justSent && order.status === 'Requested' ? (
-        <View style={styles.banner}><Text style={styles.bannerText}>Request sent! The shop will reply with a price here.</Text></View>
+        <Banner tone="success">Request sent! The shop will reply with a price here.</Banner>
       ) : null}
 
       <Card>
@@ -80,7 +81,7 @@ export default function OrderDetailScreen({ route }) {
         </View>
         <Text style={styles.title}>{order.quantity} × {order.serviceName}</Text>
         <StatusSteps status={order.status} />
-        {order.status === 'Cancelled' ? <Text style={styles.cancel}>Cancelled: {order.cancelReason}</Text> : null}
+        {order.status === 'Cancelled' ? <Banner tone="danger">Cancelled: {order.cancelReason}</Banner> : null}
       </Card>
 
       <Card>
@@ -99,8 +100,11 @@ export default function OrderDetailScreen({ route }) {
       </Card>
 
       {q.price ? (
-        <Card>
-          <Text style={styles.h}>Quote</Text>
+        <Card style={styles.quoteCard}>
+          <View style={styles.quoteHead}>
+            <Ionicons name="pricetag" size={18} color={colors.primary} />
+            <Text style={styles.h}>Quote from {SHOP.name}</Text>
+          </View>
           <Row label="Work" value={rs(q.price)} />
           {order.fulfilment === 'Delivery' ? <Row label="Delivery" value={rs(q.deliveryFee)} /> : null}
           <Row label="Total" value={rs(order.total)} bold color={colors.primary} />
@@ -110,7 +114,7 @@ export default function OrderDetailScreen({ route }) {
         </Card>
       ) : null}
 
-      {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
+      {actionError ? <Banner tone="danger">{actionError}</Banner> : null}
 
       {/* ---------- Customer actions ---------- */}
       {!isShop && order.status === 'Quoted' ? (
@@ -149,9 +153,18 @@ export default function OrderDetailScreen({ route }) {
       {isShop ? <Button title={`WhatsApp customer`} icon="logo-whatsapp" variant="secondary" onPress={() => Linking.openURL(`https://wa.me/92${order.contactPhone.replace(/[^\d]/g, '').slice(1)}`)} /> : null}
 
       <Card>
-        <Text style={styles.h}>History</Text>
+        <Text style={styles.h}>Timeline</Text>
         {order.statusHistory.map((h, i) => (
-          <Row key={`${h.status}-${i}`} label={dateTime(h.at)} value={h.status} />
+          <View key={`${h.status}-${i}`} style={styles.tl}>
+            <View style={styles.tlRail}>
+              <View style={[styles.tlDot, i === order.statusHistory.length - 1 && { backgroundColor: colors.primary, borderColor: colors.primarySoft }]} />
+              {i < order.statusHistory.length - 1 ? <View style={styles.tlLine} /> : null}
+            </View>
+            <View style={{ flex: 1, paddingBottom: 14 }}>
+              <Text style={styles.tlTitle}>{h.status}</Text>
+              <Text style={styles.tlTime}>{dateTime(h.at)}</Text>
+            </View>
+          </View>
         ))}
       </Card>
     </ScrollView>
@@ -165,7 +178,15 @@ const styles = StyleSheet.create({
   bannerText: { color: colors.success, fontWeight: '700' },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   id: { fontSize: 13, fontWeight: '800', color: colors.muted },
-  title: { fontSize: 20, fontWeight: '900', color: colors.text },
+  title: { ...type.title },
+  quoteCard: { borderWidth: 1.5, borderColor: colors.primarySoft },
+  quoteHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tl: { flexDirection: 'row', gap: 12 },
+  tlRail: { alignItems: 'center', width: 16 },
+  tlDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.border, borderWidth: 3, borderColor: colors.line, marginTop: 2 },
+  tlLine: { flex: 1, width: 2, backgroundColor: colors.line, marginTop: 2 },
+  tlTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  tlTime: { fontSize: 12, color: colors.muted },
   cancel: { color: colors.danger, fontWeight: '600' },
   h: { fontSize: 16, fontWeight: '800', color: colors.text },
   notes: { fontSize: 14, fontStyle: 'italic', color: colors.muted },

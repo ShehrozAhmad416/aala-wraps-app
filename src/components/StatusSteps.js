@@ -3,24 +3,28 @@ import { colors } from '../theme';
 
 const STEPS = ['Requested', 'Quoted', 'Confirmed', 'In Progress', 'Ready', 'Completed'];
 
+// Horizontal progress bar with the current step named underneath.
 export default function StatusSteps({ status }) {
   if (status === 'Cancelled') return null;
   const current = STEPS.indexOf(status);
   return (
-    <View style={styles.wrap} accessibilityLabel={`Progress: ${status}`}>
-      {STEPS.map((s, i) => (
-        <View key={s} style={styles.step}>
-          <View style={[styles.dot, i <= current && { backgroundColor: colors.primary, borderColor: colors.primary }]} />
-          <Text style={[styles.label, i <= current && { color: colors.text, fontWeight: '700' }]} numberOfLines={2}>{s}</Text>
-        </View>
-      ))}
+    <View style={{ gap: 8 }} accessibilityLabel={`Step ${current + 1} of ${STEPS.length}: ${status}`}>
+      <View style={styles.bar}>
+        {STEPS.map((s, i) => (
+          <View key={s} style={[styles.seg, { backgroundColor: i <= current ? colors.primary : colors.line }]} />
+        ))}
+      </View>
+      <View style={styles.labels}>
+        <Text style={styles.label}>Step {current + 1} of {STEPS.length}</Text>
+        <Text style={[styles.label, { color: colors.primary, fontWeight: '800' }]}>{current < STEPS.length - 1 ? `Next: ${STEPS[current + 1]}` : 'Done'}</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', justifyContent: 'space-between' },
-  step: { flex: 1, alignItems: 'center', gap: 4 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
-  label: { fontSize: 10, color: colors.muted, textAlign: 'center' },
+  bar: { flexDirection: 'row', gap: 4 },
+  seg: { flex: 1, height: 6, borderRadius: 3 },
+  labels: { flexDirection: 'row', justifyContent: 'space-between' },
+  label: { fontSize: 12, color: colors.muted },
 });

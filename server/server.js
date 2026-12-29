@@ -1,4 +1,5 @@
 const os = require('os');
+const path = require('path');
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const cors = require('cors');
@@ -12,8 +13,19 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const app = express();
 app.disable('x-powered-by'); // don't tell attackers we run Express
 
+// On a host like Render the app sits behind an HTTPS proxy. TRUST_PROXY=1 lets Express read the
+// real client IP (needed for the login rate limit) and whether the request came over HTTPS.
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+
+// SECURITY: with FORCE_HTTPS=1 any plain-HTTP request is refused, so passwords and tokens
+// only ever travel encrypted. (helmet also sends Strict-Transport-Security.)
+if (process.env.FORCE_HTTPS === '1') {
+  app.use((req, res, next) => (req.secure ? next() : res.status(403).json({ message: 'HTTPS is required.' })));
+}
+
 // SECURITY headers (helmet): no sniffing, no framing, strict referrer, etc.
-app.use(helmet());
+// crossOriginResourcePolicy 'cross-origin' lets the app (and Expo web) load design photos.
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // SECURITY: CORS. The phone app doesn't need CORS at all; browsers are limited to the
 // origins listed in CORS_ORIGINS (comma separated). Empty = no browser origins allowed.
@@ -31,6 +43,9 @@ app.use((req, res, next) => {
   res.on('finish', () => console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`));
   next();
 });
+
+// Design photos (cached for 7 days)
+app.use('/designs', express.static(path.join(__dirname, 'public', 'designs'), { maxAge: '7d', index: false, dotfiles: 'deny' }));
 
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok', app: 'AALA Wraps API', time: new Date().toISOString() }));
 app.use('/api', routes);

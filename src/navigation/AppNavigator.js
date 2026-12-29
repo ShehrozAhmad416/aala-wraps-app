@@ -23,9 +23,11 @@ const Tab = createBottomTabNavigator();
 const S = createNativeStackNavigator();
 
 const stackOptions = {
-  headerStyle: { backgroundColor: colors.ink },
-  headerTintColor: '#FFFFFF',
-  headerTitleStyle: { fontWeight: '800' },
+  headerStyle: { backgroundColor: colors.background },
+  headerTintColor: colors.text,
+  headerTitleStyle: { fontWeight: '800', fontSize: 18 },
+  headerShadowVisible: false,
+  headerBackButtonDisplayMode: 'minimal',
   contentStyle: { backgroundColor: colors.background },
 };
 
@@ -39,7 +41,14 @@ const stack = (screens) =>
     );
   };
 
-const ShopStack = stack([['Shop', ShopScreen, 'AALA Wraps'], ['Service', ServiceScreen, 'Request a quote']]);
+function ShopStack() {
+  return (
+    <S.Navigator screenOptions={stackOptions}>
+      <S.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
+      <S.Screen name="Service" component={ServiceScreen} options={{ title: 'Request a quote' }} />
+    </S.Navigator>
+  );
+}
 const OrdersStack = stack([['MyOrders', MyOrdersScreen, 'My orders'], ['OrderDetail', OrderDetailScreen, 'Order']]);
 const FavStack = stack([['Favourites', FavouritesScreen, 'Favourites']]);
 const ProfileStack = stack([['Profile', ProfileScreen, 'Profile'], ['Staff', StaffScreen, 'Staff logins']]);
@@ -57,6 +66,8 @@ function Tabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
         tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? ICONS[route.name] : `${ICONS[route.name]}-outline`} size={size} color={color} />,
       })}
     >

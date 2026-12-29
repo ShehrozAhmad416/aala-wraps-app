@@ -5,9 +5,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { catalogApi, orderApi } from '../api/services';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../utils/useAsync';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DesignCard from '../components/DesignSwatch';
-import { Button, Card, Chip, Field } from '../components/ui';
-import { colors, radius } from '../theme';
+import LaptopPreview from '../components/LaptopPreview';
+import { Banner, Button, Card, Chip, Field, SectionTitle } from '../components/ui';
+import { colors, radius, shadow, type } from '../theme';
 import { PHONE_REGEX } from '../utils/format';
 
 const FINISHES = ['Matte', 'Gloss', 'Carbon Fibre', 'Brushed Metal', 'Transparent'];
@@ -105,21 +107,26 @@ export default function ServiceScreen({ route, navigation }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Card>
+        <Card style={{ gap: 14 }}>
           <View style={styles.head}>
-            <View style={styles.icon}><Ionicons name={service.icon} size={28} color={colors.primary} /></View>
+            <View style={styles.icon}><Ionicons name={service.icon} size={26} color={colors.primary} /></View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{service.name}</Text>
+              <Text style={type.title}>{service.name}</Text>
               <Text style={styles.cat}>{service.category}</Text>
             </View>
           </View>
-          <Text style={styles.desc}>{service.description}</Text>
-          <Text style={styles.priceNote}>Price depends on size and model. The shop sends you a quote, and you decide.</Text>
+          <Text style={type.body}>{service.description}</Text>
+          {service.category === 'Laptop Skins' && service.needsDesign ? (
+            <View style={styles.previewWrap}>
+              <LaptopPreview design={designs.find((d) => d._id === designId)} finish={finish} width={220} />
+            </View>
+          ) : null}
+          <Banner tone="warn" icon="pricetag-outline">Price depends on your model and size. The shop sends a quote — you decide.</Banner>
         </Card>
 
         {service.needsDesign ? (
           <>
-            <Text style={styles.section}>1. CHOOSE A DESIGN (OPTIONAL)</Text>
+            <SectionTitle>1 · Choose a design</SectionTitle>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               {designs.map((d) => (
                 <DesignCard
@@ -132,17 +139,17 @@ export default function ServiceScreen({ route, navigation }) {
                 />
               ))}
             </ScrollView>
-            <Text style={styles.section}>FINISH</Text>
+            <SectionTitle>Finish</SectionTitle>
             <View style={styles.wrap}>
               {FINISHES.map((f) => <Chip key={f} label={f} selected={finish === f} onPress={() => setFinish(f)} />)}
             </View>
           </>
         ) : null}
 
-        <Text style={styles.section}>{service.needsDesign ? '2. YOUR DETAILS' : 'YOUR DETAILS'}</Text>
+        <SectionTitle>{service.needsDesign ? '2 · Your details' : 'Your details'}</SectionTitle>
         <Card style={{ gap: 14 }}>
           {service.needsDevice ? (
-            <Field label="Device model" placeholder="e.g. HP EliteBook 840 G5" value={deviceModel} onChangeText={setDeviceModel} error={errors.deviceModel} />
+            <Field label="Device model" icon="laptop-outline" placeholder="e.g. HP EliteBook 840 G5" value={deviceModel} onChangeText={setDeviceModel} error={errors.deviceModel} />
           ) : null}
           <View style={styles.qtyRow}>
             <Text style={styles.label}>Quantity</Text>
@@ -166,11 +173,11 @@ export default function ServiceScreen({ route, navigation }) {
           </View>
         </Card>
 
-        <Text style={styles.section}>{service.needsDesign ? '3. PICKUP OR DELIVERY' : 'PICKUP OR DELIVERY'}</Text>
+        <SectionTitle>{service.needsDesign ? '3 · Pickup or delivery' : 'Pickup or delivery'}</SectionTitle>
         <Card style={{ gap: 14 }}>
           <View style={styles.wrap}>
-            <Chip label="Pickup from shop" selected={fulfilment === 'Pickup'} onPress={() => setFulfilment('Pickup')} />
-            <Chip label="Delivery (cash on delivery)" selected={fulfilment === 'Delivery'} onPress={() => setFulfilment('Delivery')} />
+            <Chip label="Pickup from shop" icon="storefront-outline" selected={fulfilment === 'Pickup'} onPress={() => setFulfilment('Pickup')} />
+            <Chip label="Delivery · COD" icon="bicycle-outline" selected={fulfilment === 'Delivery'} onPress={() => setFulfilment('Delivery')} />
           </View>
           {fulfilment === 'Delivery' ? (
             <>
@@ -180,21 +187,31 @@ export default function ServiceScreen({ route, navigation }) {
           ) : (
             <Text style={styles.desc}>Pick up from Umair Center, Satellite Town, Rawalpindi.</Text>
           )}
-          <Field label="Contact number" placeholder="03XX-XXXXXXX" value={phone} onChangeText={setPhone} error={errors.phone} keyboardType="phone-pad" />
+          <Field label="Contact number" icon="call-outline" placeholder="03XX-XXXXXXX" value={phone} onChangeText={setPhone} error={errors.phone} keyboardType="phone-pad" />
         </Card>
 
-        {serverError ? <Text style={styles.serverError}>{serverError}</Text> : null}
-        <Button title="Send request for a quote" icon="send" onPress={submit} loading={sending} />
+        {serverError ? <Banner tone="danger">{serverError}</Banner> : null}
       </ScrollView>
+      <SafeAreaView edges={['bottom']} style={styles.footer}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.footLabel}>{quantity} × {service.name}</Text>
+          <Text style={styles.footSub}>Free quote · no payment now</Text>
+        </View>
+        <Button title="Request quote" icon="send" onPress={submit} loading={sending} style={{ paddingHorizontal: 22 }} />
+      </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  content: { padding: 16, gap: 12, paddingBottom: 24 },
+  previewWrap: { backgroundColor: colors.line, borderRadius: radius.lg, paddingVertical: 22, alignItems: 'center' },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, ...shadow(2) },
+  footLabel: { fontSize: 14, fontWeight: '800', color: colors.text },
+  footSub: { fontSize: 12, color: colors.muted },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 20, fontWeight: '900', color: colors.text },
   cat: { fontSize: 13, fontWeight: '700', color: colors.primary },
   desc: { fontSize: 14, color: colors.muted },
@@ -204,7 +221,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: colors.text },
   qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  stepBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   qty: { fontSize: 18, fontWeight: '800', minWidth: 32, textAlign: 'center', color: colors.text },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: 72, height: 72, borderRadius: radius.md },
