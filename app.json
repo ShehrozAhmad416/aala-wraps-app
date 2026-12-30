@@ -16,7 +16,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "pk.aalawraps.app"
+      "package": "pk.aalawraps.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -39,6 +42,11 @@
         }
       ]
     ],
-    "scheme": "aalawraps"
+    "scheme": "aalawraps",
+    "extra": {
+      "eas": {
+        "projectId": "6ef7efd8-a5ad-410d-be30-de0810cc4b29"
+      }
+    }
   }
 }
