@@ -56,15 +56,16 @@ export default function ServiceScreen({ route, navigation }) {
       setServerError('Allow photo access to attach a picture.');
       return;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.3, base64: true });
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 3], quality: 0.25, base64: true });
     if (res.canceled) return;
     const asset = res.assets[0];
-    if (!asset.base64 || asset.base64.length * 0.75 > MAX_PHOTO_BYTES) {
+    const base64 = (asset.base64 || '').replace(/\s/g, ''); // some Android phones add line breaks
+    if (!base64 || base64.length * 0.75 > MAX_PHOTO_BYTES) {
       setServerError('That photo is too large. Crop it or pick a smaller one (max 400 KB).');
       return;
     }
     const type = asset.mimeType === 'image/png' ? 'png' : 'jpeg';
-    setPhoto({ uri: asset.uri, dataUrl: `data:image/${type};base64,${asset.base64}` });
+    setPhoto({ uri: asset.uri, dataUrl: `data:image/${type};base64,${base64}` });
     setServerError(null);
   };
 

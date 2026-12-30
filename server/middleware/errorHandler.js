@@ -10,6 +10,10 @@ function errorHandler(err, req, res, next) {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Request body is not valid JSON' });
   }
+  // Body bigger than the limit (e.g. a very large photo).
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'The photo is too large (max 400 KB). Choose a smaller one.' });
+  }
   console.error(err);
   return res.status(500).json({
     message: 'Server error',

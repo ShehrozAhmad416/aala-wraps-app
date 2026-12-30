@@ -63,12 +63,13 @@ async function createOrder(req, res) {
     let referenceImage = null;
     if (b.referenceImage) {
       // SECURITY: only small JPEG/PNG data URLs are accepted
-      const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.referenceImage));
+      const cleaned = String(b.referenceImage).replace(/\s/g, ''); // remove line breaks some phones add
+      const m = /^data:image\/(jpeg|png|jpg);base64,([A-Za-z0-9+/=]+)$/.exec(cleaned);
       if (!m) return res.status(400).json({ message: 'The photo must be a JPEG or PNG image' });
       if (Buffer.byteLength(m[2], 'base64') > MAX_REFERENCE_IMAGE_BYTES) {
         return res.status(413).json({ message: 'The photo is too large (max 400 KB). Choose a smaller one.' });
       }
-      referenceImage = String(b.referenceImage);
+      referenceImage = `data:image/${m[1] === 'png' ? 'png' : 'jpeg'};base64,${m[2]}`;
     }
 
     const order = await Order.create({

@@ -131,7 +131,7 @@ export function Banner({ tone = 'info', icon, children }) {
   return (
     <View style={[styles.banner, { backgroundColor: t[0] }]}>
       <Ionicons name={icon || (tone === 'danger' ? 'alert-circle' : tone === 'success' ? 'checkmark-circle' : 'information-circle')} size={18} color={t[1]} />
-      <Text style={[styles.bannerText, { color: t[1] }]}>{children}</Text>
+      <Text style={[styles.bannerText, { color: t[1] }]} numberOfLines={6}>{children}</Text>
     </View>
   );
 }

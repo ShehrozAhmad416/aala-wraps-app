@@ -38,6 +38,17 @@ export class ApiError extends Error {
  * - parses the JSON response
  * - throws ApiError with the SERVER's message when the request fails
  */
+const MAX_MESSAGE = 160;
+function friendlyMessage(message, status) {
+  if (typeof message === 'string' && message.trim()) {
+    const m = message.trim();
+    return m.length > MAX_MESSAGE ? `${m.slice(0, MAX_MESSAGE)}…` : m;
+  }
+  if (status === 413) return 'The photo is too large. Choose a smaller one.';
+  if (status >= 500) return 'The server had a problem. Please try again.';
+  return `Request failed (${status})`;
+}
+
 export async function request(path, { method = 'GET', body, token = authToken } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -57,26 +68,32 @@ export async function request(path, { method = 'GET', body, token = authToken } 
   } catch (error) {
     const message =
       error.name === 'AbortError'
-        ? 'The server took too long to answer. Check that it is running.'
-        : `Network request failed. Is the server running at ${BASE_URL}, and are both devices on the same Wi-Fi?`;
+        ? 'The server took too long to answer. It may be waking up — please try again in a moment.'
+        : `Can't reach the server (${BASE_URL}). Check your internet connection and try again.`;
     throw new ApiError(message, 0);
   } finally {
     clearTimeout(timer);
   }
 
   const text = await response.text();
+  const isJson = (response.headers.get('content-type') || '').includes('application/json');
   let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { message: text };
+  if (text && isJson) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
   }
 
   if (!response.ok) {
     // Expired or invalid token: log the user out (but not for a failed login attempt).
     if (response.status === 401 && token && onUnauthorized) onUnauthorized();
-    throw new ApiError(data?.message || `Request failed (${response.status})`, response.status, data);
+    // SAFETY: only show the server's own short JSON message. Anything else (an HTML page,
+    // a proxy reply, a huge body) is never shown, so the screen can't freeze on giant text.
+    throw new ApiError(friendlyMessage(data?.message, response.status), response.status, data);
   }
+  if (!isJson) throw new ApiError(`Unexpected reply from the server at ${BASE_URL}. Is the address right?`, response.status);
   return data;
 }
 
