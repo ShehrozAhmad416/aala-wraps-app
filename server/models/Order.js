@@ -31,6 +31,15 @@ const orderSchema = new mongoose.Schema(
     },
     total: { type: Number, min: 0, default: null }, // price + deliveryFee, set by the server only
     paymentStatus: { type: String, enum: ['Unpaid', 'Paid'], default: 'Unpaid' }, // cash at pickup / COD
+    paymentMethod: { type: String, enum: ['Cash', 'Braintree'], default: 'Cash' }, // Braintree = online test payment
+    payment: {
+      txnRefNo: { type: String, default: null },
+      responseCode: { type: String, default: null },
+      responseMessage: { type: String, default: null },
+      paidAt: { type: Date, default: null },
+      checkoutToken: { type: String, default: null, select: false }, // one-time checkout link
+      checkoutExpires: { type: Date, default: null },
+    },
     cancelReason: { type: String, trim: true, maxlength: 200, default: '' },
     statusHistory: [{ status: String, by: String, at: { type: Date, default: Date.now }, _id: false }],
   },

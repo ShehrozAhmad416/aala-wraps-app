@@ -8,6 +8,7 @@ const orders = require('../controllers/orderController');
 const stock = require('../controllers/stockController');
 const users = require('../controllers/userController');
 const reports = require('../controllers/reportController');
+const payments = require('../controllers/paymentController');
 
 const router = express.Router();
 const shop = allowRoles('staff', 'owner');
@@ -59,5 +60,13 @@ router.patch('/users/staff/:id', protect, owner, validateObjectId, users.setStaf
 
 // ---- Reports (owner only) ----
 router.get('/reports/summary', protect, owner, reports.summary);
+
+// ---- Online payment (Braintree sandbox, test cards only) ----
+// The checkout page and the charge are opened by the phone's browser, so they are protected
+// by the one-time checkout token instead of the app login.
+router.get('/payments/status', protect, payments.status);
+router.get('/payments/braintree/checkout', payments.checkoutPage);
+router.post('/payments/braintree/pay', payments.pay);
+router.post('/payments/braintree/:id', protect, customer, validateObjectId, payments.startBraintree);
 
 module.exports = router;

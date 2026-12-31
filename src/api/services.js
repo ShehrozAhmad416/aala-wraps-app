@@ -23,6 +23,12 @@ export const orderApi = {
   setStatus: (id, status) => api.patch(`/api/orders/${id}/status`, { status }),
 };
 
+// Online TEST payment (Braintree sandbox). The server returns a one-time checkout link.
+export const paymentApi = {
+  status: () => api.get('/api/payments/status'),
+  start: (id) => api.post(`/api/payments/braintree/${id}`, {}),
+};
+
 export const stockApi = {
   list: () => api.get('/api/stock'),
   create: (data) => api.post('/api/stock', data),

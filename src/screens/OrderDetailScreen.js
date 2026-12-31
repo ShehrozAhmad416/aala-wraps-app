@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Alert, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { orderApi } from '../api/services';
+import { useEffect, useState } from 'react';
+import { Alert, AppState, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { orderApi, paymentApi } from '../api/services';
 import { useAuth } from '../context/AuthContext';
 import useAsync from '../utils/useAsync';
 import StatusSteps from '../components/StatusSteps';
@@ -29,6 +29,31 @@ export default function OrderDetailScreen({ route }) {
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [quote, setQuote] = useState({ price: '', deliveryFee: '', readyInDays: '', note: '' });
+  const [onlinePay, setOnlinePay] = useState(false); // is the Braintree test payment switched on?
+
+  useEffect(() => {
+    if (isShop) return undefined;
+    paymentApi.status().then((s) => setOnlinePay(Boolean(s.ready))).catch(() => setOnlinePay(false));
+    // Coming back from the payment page in the browser → reload the order.
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isShop]);
+
+  const payOnline = async () => {
+    setBusy('pay');
+    setActionError(null);
+    try {
+      const { checkoutUrl } = await paymentApi.start(order._id);
+      await Linking.openURL(checkoutUrl);
+    } catch (e) {
+      setActionError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const act = async (key, fn) => {
     setBusy(key);
@@ -110,7 +135,19 @@ export default function OrderDetailScreen({ route }) {
           <Row label="Total" value={rs(order.total)} bold color={colors.primary} />
           {q.readyInDays !== null && q.readyInDays !== undefined ? <Row label="Ready in" value={`${q.readyInDays} day(s)`} /> : null}
           {q.note ? <Text style={styles.notes}>Shop: “{q.note}”</Text> : null}
-          <Row label="Payment" value={order.paymentStatus === 'Paid' ? 'Paid' : order.fulfilment === 'Delivery' ? 'Cash on delivery' : 'Cash at pickup'} />
+          <Row
+            label="Payment"
+            value={
+              order.paymentStatus === 'Paid'
+                ? order.paymentMethod === 'Braintree'
+                  ? 'Paid online (test)'
+                  : 'Paid'
+                : order.fulfilment === 'Delivery'
+                  ? 'Cash on delivery'
+                  : 'Cash at pickup'
+            }
+          />
+          {order.paymentStatus === 'Paid' && order.payment?.txnRefNo ? <Row label="Transaction" value={order.payment.txnRefNo} /> : null}
         </Card>
       ) : null}
 
@@ -126,6 +163,13 @@ export default function OrderDetailScreen({ route }) {
       ) : null}
       {!isShop && order.status === 'Requested' ? (
         <Button title="Cancel request" variant="danger" loading={busy === 'cancel'} onPress={() => confirm('Cancel this request?', 'You can send a new one any time.', () => act('cancel', () => orderApi.cancel(order._id)))} />
+      ) : null}
+      {!isShop && onlinePay && order.paymentStatus !== 'Paid' && ['Confirmed', 'In Progress', 'Ready'].includes(order.status) ? (
+        <Card>
+          <Text style={styles.h}>Pay online (test)</Text>
+          <Text style={styles.notes}>Opens a secure card page in your browser. Sandbox mode: use a test card, no real money is taken. You can still pay cash instead.</Text>
+          <Button title={`Pay ${rs(order.total)} online`} icon="card" loading={busy === 'pay'} onPress={payOnline} />
+        </Card>
       ) : null}
       {!isShop && ['Confirmed', 'In Progress', 'Ready'].includes(order.status) ? (
         <Button title={`Call the shop (${SHOP.phoneDisplay})`} icon="call" variant="secondary" onPress={() => Linking.openURL(`tel:${SHOP.phone}`)} />
