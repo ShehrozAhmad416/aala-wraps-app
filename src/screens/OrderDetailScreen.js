@@ -29,11 +29,13 @@ export default function OrderDetailScreen({ route }) {
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [quote, setQuote] = useState({ price: '', deliveryFee: '', readyInDays: '', note: '' });
-  const [onlinePay, setOnlinePay] = useState(false); // is the Braintree test payment switched on?
+  // Online prepaid payment (Braintree sandbox). Shown unless the server says it is switched off;
+  // a slow (sleeping) server no longer hides the button.
+  const [onlinePay, setOnlinePay] = useState(true);
 
   useEffect(() => {
     if (isShop) return undefined;
-    paymentApi.status().then((s) => setOnlinePay(Boolean(s.ready))).catch(() => setOnlinePay(false));
+    paymentApi.status().then((s) => setOnlinePay(s?.ready !== false)).catch(() => {});
     // Coming back from the payment page in the browser → reload the order.
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
@@ -42,10 +44,14 @@ export default function OrderDetailScreen({ route }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isShop]);
 
-  const payOnline = async () => {
-    setBusy('pay');
+  const payOnline = async (acceptFirst = false) => {
+    setBusy(acceptFirst ? 'acceptPay' : 'pay');
     setActionError(null);
     try {
+      if (acceptFirst) {
+        const updated = await orderApi.respond(order._id, true);
+        setData((o) => ({ ...o, ...updated, user: o.user }));
+      }
       const { checkoutUrl } = await paymentApi.start(order._id);
       await Linking.openURL(checkoutUrl);
     } catch (e) {
@@ -140,7 +146,7 @@ export default function OrderDetailScreen({ route }) {
             value={
               order.paymentStatus === 'Paid'
                 ? order.paymentMethod === 'Braintree'
-                  ? 'Paid online (test)'
+                  ? 'Prepaid online (test)'
                   : 'Paid'
                 : order.fulfilment === 'Delivery'
                   ? 'Cash on delivery'
@@ -157,7 +163,15 @@ export default function OrderDetailScreen({ route }) {
       {!isShop && order.status === 'Quoted' ? (
         <Card>
           <Text style={styles.h}>Do you accept this price?</Text>
-          <Button title={`Accept ${rs(order.total)}`} variant="success" loading={busy === 'accept'} onPress={() => act('accept', () => orderApi.respond(order._id, true))} />
+          {onlinePay ? (
+            <Button title={`Accept & prepay ${rs(order.total)} online`} icon="card" loading={busy === 'acceptPay'} onPress={() => payOnline(true)} />
+          ) : null}
+          <Button
+            title={`Accept · pay ${order.fulfilment === 'Delivery' ? 'cash on delivery' : 'cash at pickup'}`}
+            variant="success"
+            loading={busy === 'accept'}
+            onPress={() => act('accept', () => orderApi.respond(order._id, true))}
+          />
           <Button title="Decline" variant="danger" loading={busy === 'decline'} onPress={() => confirm('Decline quote?', 'The request will be cancelled.', () => act('decline', () => orderApi.respond(order._id, false, 'Customer declined the quote')))} />
         </Card>
       ) : null}
@@ -166,9 +180,9 @@ export default function OrderDetailScreen({ route }) {
       ) : null}
       {!isShop && onlinePay && order.paymentStatus !== 'Paid' && ['Confirmed', 'In Progress', 'Ready'].includes(order.status) ? (
         <Card>
-          <Text style={styles.h}>Pay online (test)</Text>
-          <Text style={styles.notes}>Opens a secure card page in your browser. Sandbox mode: use a test card, no real money is taken. You can still pay cash instead.</Text>
-          <Button title={`Pay ${rs(order.total)} online`} icon="card" loading={busy === 'pay'} onPress={payOnline} />
+          <Text style={styles.h}>Prepay online</Text>
+          <Text style={styles.notes}>Pay now by card on a secure page in your browser. Sandbox mode: use a test card, no real money is taken. You can still pay cash instead.</Text>
+          <Button title={`Prepay ${rs(order.total)} online`} icon="card" loading={busy === 'pay'} onPress={() => payOnline(false)} />
         </Card>
       ) : null}
       {!isShop && ['Confirmed', 'In Progress', 'Ready'].includes(order.status) ? (
